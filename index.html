@@ -1,0 +1,104 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biruk Tsige AI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 12px 18px; background: #1e293b; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, input[type="text"] { padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
+    button { cursor: pointer; background: #2563eb; border: none; font-weight: 600; }
+    #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 820px; padding: 12px 14px; border-radius: 12px; white-space: pre-wrap; line-height: 1.5; }
+    .user { align-self: flex-end; background: #1d4ed8; }
+    .ai { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+    footer { padding: 12px 18px; background: #1e293b; display: flex; gap: 8px; align-items: center; }
+    #prompt { flex: 1; }
+    .file-label { padding: 8px 12px; background: #334155; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    #fileStatus { font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Biruk Tsige AI</strong>
+    <div class="controls">
+      <select id="mode">
+        <option value="tutor">Tutor Mode</option>
+        <option value="debate">Debate Mode</option>
+      </select>
+      <select id="provider">
+        <option value="gemini">Gemini (Cloud)</option>
+        <option value="ollama">Ollama (Local)</option>
+      </select>
+      <select id="language">
+        <option value="auto">Auto (AM/EN)</option>
+        <option value="am">አማርኛ</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+  </header>
+  <div id="chat">
+    <div class="msg ai">ሰላም ብሩክ! ፋይል (PDF/TXT) በ <b>+</b> ማስገባት፣ ሁነታ መቀየር እና መወያየት ትችላለህ።</div>
+  </div>
+  <footer>
+    <label class="file-label" for="fileInput">+</label>
+    <input id="fileInput" type="file" accept=".pdf,.txt,.md" hidden />
+    <span id="fileStatus">ፋይል የለም</span>
+    <input id="prompt" type="text" placeholder="ጥያቄህን ወይም የክርክር ርዕስ ጻፍ..." />
+    <button id="sendBtn">ላክ</button>
+  </footer>
+  <script>
+    const chat = document.getElementById("chat");
+    const promptInput = document.getElementById("prompt");
+    const sendBtn = document.getElementById("sendBtn");
+    const fileInput = document.getElementById("fileInput");
+    const fileStatus = document.getElementById("fileStatus");
+    function addMsg(text, cls) {
+      const div = document.createElement("div");
+      div.className = `msg ${cls}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      fileStatus.textContent = "እየተጫነ ነው...";
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      fileStatus.textContent = data.ok ? `${data.fileName} (${data.chars} chars)` : (data.error || "ስህተት");
+    });
+    async function sendMsg() {
+      const message = promptInput.value.trim();
+      if (!message) return;
+      addMsg(message, "user");
+      promptInput.value = "";
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            mode: document.getElementById("mode").value,
+            provider: document.getElementById("provider").value,
+            language: document.getElementById("language").value,
+          }),
+        });
+        const data = await res.json();
+        addMsg(data.error ? `Error: ${data.error}` : data.reply, "ai");
+      } catch (e) {
+        addMsg(`Error: ${e.message}`, "ai");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+    sendBtn.addEventListener("click", sendMsg);
+    promptInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
+  </script>
+</body>
+</html>

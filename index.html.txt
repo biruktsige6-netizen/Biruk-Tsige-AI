@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biruk Tsige AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 12px 18px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select {
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 820px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+    .user { align-self: flex-end; background: #2563eb; color: #fff; }
+    .ai { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+    footer {
+      padding: 12px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .composer {
+      width: 100%;
+      max-width: 920px;
+      background: #ffffff;
+      color: #1f2937;
+      border-radius: 999px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #374151;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: #f3f4f6; }
+    .icon-btn.listening { background: #fee2e2; color: #dc2626; }
+    #prompt {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #111827;
+      font-size: 15px;
+      min-width: 0;
+    }
+    #prompt::placeholder { color: #6b7280; }
+    .send-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    #fileStatus {
+      font-size: 12px;
+      color: #94a3b8;
+      max-width: 920px;
+      width: 100%;
+      padding-left: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Biruk Tsige AI</strong>
+    <div class="controls">
+      <select id="mode">
+        <option value="tutor">Tutor Mode</option>
+        <option value="debate">Debate Mode</option>
+      </select>
+      <select id="provider">
+        <option value="gemini">Gemini (Cloud)</option>
+        <option value="ollama">Ollama (Local)</option>
+      </select>
+      <select id="language">
+        <option value="auto">Auto (AM/EN)</option>
+        <option value="am">አማርኛ</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="chat">
+    <div class="msg ai">ሰላም ብሩክ! በ <b>+</b> ፋይል (PDF/TXT) ማስገባት፣ በማይክሮፎን መናገር ወይም መወያየት ትችላለህ።</div>
+  </div>
+
+  <footer>
+    <div id="fileStatus">ፋይል የለም</div>
+    <div class="composer">
+      <label class="icon-btn" for="fileInput" title="ፋይል ጫን (+)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </label>
+      <input id="fileInput" type="file" accept=".pdf,.txt,.md" hidden />
+
+      <input id="prompt" type="text" placeholder="መልዕክት ይጻፉ..." />
+
+      <button id="micBtn" class="icon-btn" type="button" title="በድምጽ ጻፍ">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3" />
+          <path d="M5 10v1a7 7 0 0 0 14 0v-1" />
+          <path d="M12 18v4M8 22h8" />
+        </svg>
+      </button>
+
+      <button id="waveBtn" class="icon-btn" type="button" title="የድምጽ ምላሽ (TTS)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4" />
+        </svg>
+      </button>
+
+      <button id="sendBtn" class="send-btn" type="button">ላክ</button>
+    </div>
+  </footer>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const promptInput = document.getElementById("prompt");
+    const sendBtn = document.getElementById("sendBtn");
+    const fileInput = document.getElementById("fileInput");
+    const fileStatus = document.getElementById("fileStatus");
+    const micBtn = document.getElementById("micBtn");
+    const waveBtn = document.getElementById("waveBtn");
+    let speakReplies = false;
+
+    function addMsg(text, cls) {
+      const div = document.createElement("div");
+      div.className = `msg ${cls}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function speakText(text) {
+      if (!speakReplies || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const langSel = document.getElementById("language").value;
+      if (langSel === "am") utter.lang = "am-ET";
+      else if (langSel === "en") utter.lang = "en-US";
+      window.speechSynthesis.speak(utter);
+    }
+
+    waveBtn.addEventListener("click", () => {
+      speakReplies = !speakReplies;
+      waveBtn.classList.toggle("listening", speakReplies);
+      fileStatus.textContent = speakReplies ? "የድምጽ ምላሽ በርቷል" : "የድምጽ ምላሽ ጠፍቷል";
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const rec = new SpeechRecognition();
+      rec.onresult = (e) => {
+        promptInput.value = e.results[0][0].transcript;
+      };
+      rec.onend = () => micBtn.classList.remove("listening");
+      micBtn.addEventListener("click", () => {
+        const langSel = document.getElementById("language").value;
+        rec.lang = langSel === "en" ? "en-US" : "am-ET";
+        micBtn.classList.add("listening");
+        rec.start();
+      });
+    } else {
+      micBtn.addEventListener("click", () => {
+        fileStatus.textContent = "ይህ ብራውዘር Speech-to-Text አይደግፍም";
+      });
+    }
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      fileStatus.textContent = "እየተጫነ ነው...";
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      fileStatus.textContent = data.ok ? `${data.fileName} (${data.chars} chars)` : (data.error || "ስህተት");
+    });
+
+    async function sendMsg() {
+      const message = promptInput.value.trim();
+      if (!message) return;
+      addMsg(message, "user");
+      promptInput.value = "";
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            mode: document.getElementById("mode").value,
+            provider: document.getElementById("provider").value,
+            language: document.getElementById("language").value,
+          }),
+        });
+        const data = await res.json();
+        const text = data.error ? `Error: ${data.error}` : data.reply;
+        addMsg(text, "ai");
+        if (!data.error) speakText(text);
+      } catch (e) {
+        addMsg(`Error: ${e.message}`, "ai");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMsg);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMsg();
+    });function formatReplyHtml(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+// በስክሪኑ ላይ ያሉ የ AI መልሶችን በቀጥታ ያጸዳል (addMsg ባይገኝም ይሰራል)
+const chatObserver = new MutationObserver(() => {
+  document.querySelectorAll(".msg.ai .bubble, .ai .bubble, .message.ai").forEach((el) => {
+    if (el.dataset.formatted === "1") return;
+    if (el.textContent.includes("**")) {
+      el.innerHTML = formatReplyHtml(el.textContent);
+      el.dataset.formatted = "1";
+    }
+  });
+});
+chatObserver.observe(document.body, { childList: true, subtree: true });
+
+  </script>
+</body>
+</html>
