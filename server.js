@@ -7,7 +7,11 @@ const app = express();
 const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(express.json({ limit: "2mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(__dirname));
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
 
 let uploadedDocName = "";
 let uploadedDocText = "";
