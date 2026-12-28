@@ -110,8 +110,107 @@
     <script>
       // የሰጠሁህ የ SpeechRecognition እና speechSynthesis ኮድ እዚህ ይገባል
     </script>
+  <div id="voice-controls" style="display:flex; gap:8px; margin-top:8px;">
+  <button id="micBtn" type="button">🎙️ አውራ</button>
+  <button id="stopVoiceBtn" type="button">⏹️ አቁም</button>
+</div>
+
+<script>
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById("micBtn");
+  const stopVoiceBtn = document.getElementById("stopVoiceBtn");
+
+  let recognition = null;
+  let isListening = false;
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function speakReply(text, lang = "am-ET") {
+    if (!("speechSynthesis" in window) || !text) return;
+    stopSpeaking();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const hasAmharic = /[\u1200-\u137F]/.test(text);
+    utterance.lang = hasAmharic ? "am-ET" : lang;
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // በነባሩ የ AI ምላሽ ፈንክሽንህ ውስጥ ይህን ጥራ፦
+  // onAiReplyReceived(replyText);
+  window.onAiReplyReceived = function (replyText) {
+    speakReply(replyText);
+  };
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+      // Barge-in: ተጠቃሚው ሲጀምር ያለውን የ AI ድምጽ ወዲያው ያቁማል
+      stopSpeaking();
+      isListening = true;
+      micBtn.textContent = "🔴 እየሰማሁ ነው...";
+    };
+
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+
+      // የመልዕክት input box idህ የተለየ ከሆነ እዚህ ቀይር
+      const inputEl = document.querySelector("input[type='text'], textarea");
+      if (inputEl) inputEl.value = transcript;
+
+      if (event.results[event.results.length - 1].isFinal && transcript.trim()) {
+        // ከነባሩ sendMessage ጋር ለማያያዝ ከታች ያለውን ቀይር ወይም ጥራ
+        if (typeof window.sendVoiceMessage === "function") {
+          window.sendVoiceMessage(transcript.trim());
+        }
+      }
+    };
+
+    recognition.onerror = () => {
+      isListening = false;
+      micBtn.textContent = "🎙️ አውራ";
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      micBtn.textContent = "🎙️ አውራ";
+    };
+
+    micBtn.addEventListener("click", () => {
+      const langSelect = document.querySelector("select");
+      const selected = langSelect ? langSelect.value.toLowerCase() : "";
+      recognition.lang = selected.includes("en") ? "en-US" : "am-ET";
+
+      if (isListening) {
+        recognition.stop();
+      } else {
+        stopSpeaking();
+        recognition.start();
+      }
+    });
+  } else {
+    micBtn.disabled = true;
+    micBtn.textContent = "🎙️ ብራውዘር አይደግፍም";
+  }
+
+  stopVoiceBtn.addEventListener("click", () => {
+    stopSpeaking();
+    if (recognition && isListening) recognition.stop();
+  });
+</script>
+
   </body>
 </html>
-
 </body>
 </html>
